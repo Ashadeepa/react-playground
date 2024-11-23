@@ -1,0 +1,41 @@
+//TodoListApp.css
+.todo-app-container {
+    padding: 20px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .input-group {
+    display: flex;
+    margin-bottom: 20px;
+  }
+  .input-group input {
+    flex: 1;
+    padding: 10px;
+    font-size: 16px;
+  }
+  .input-group button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .todo-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .todo-table th, .todo-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+  }
+  .completed {
+    text-decoration: line-through;
+  }
+  .check-mark {
+    cursor: pointer;
+    color: green;
+    margin-right: 10px;
+  }
+  .delete-mark {
+    cursor: pointer;
+    color: red;
+  }
