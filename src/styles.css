@@ -124,6 +124,12 @@ body {
   color: var(--bg);
 }
 
+.nav-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 0;
+}
+
 /* Main content */
 .main-content {
   padding: 40px 56px 80px;
