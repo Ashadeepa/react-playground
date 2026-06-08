@@ -1,5 +1,7 @@
 import { execSync, spawnSync } from 'node:child_process';
-import { platform } from 'node:os';
+import { platform, homedir } from 'node:os';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 const isWin = platform() === 'win32';
 const isMac = platform() === 'darwin';
@@ -7,6 +9,20 @@ const isMac = platform() === 'darwin';
 const green = (msg) => console.log(`\x1b[32m${msg}\x1b[0m`);
 const yellow = (msg) => console.log(`\x1b[33m${msg}\x1b[0m`);
 const red = (msg) => console.error(`\x1b[31m${msg}\x1b[0m`);
+
+// On Windows, find gh.exe in common install locations and add to PATH
+function findGhOnWindows() {
+  const candidates = [
+    join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Links'),
+    join(process.env.ProgramFiles || 'C:\\Program Files', 'GitHub CLI'),
+    join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'GitHub CLI'),
+    join(homedir(), 'AppData', 'Local', 'GitHub CLI'),
+  ];
+  for (const dir of candidates) {
+    if (existsSync(join(dir, 'gh.exe'))) return dir;
+  }
+  return null;
+}
 
 function commandExists(cmd) {
   try {
@@ -30,11 +46,18 @@ if (!commandExists('gh')) {
 
   if (isWin) {
     run('winget install --id GitHub.cli -e --accept-source-agreements --accept-package-agreements');
-    // winget installs to a path not in current session — tell user to restart
+    // winget installs gh but the current process PATH is stale — find and add it
     if (!commandExists('gh')) {
-      red('\ngh installed but not in PATH yet.');
-      red('Please close and reopen your terminal, then run: npm run setup');
-      process.exit(1);
+      const ghDir = findGhOnWindows();
+      if (ghDir) {
+        process.env.PATH = `${ghDir};${process.env.PATH}`;
+        yellow(`Added ${ghDir} to PATH for this session.`);
+      }
+      if (!commandExists('gh')) {
+        yellow('\ngh installed but not found in PATH.');
+        yellow('Reopen your terminal and run: npm run setup');
+        process.exit(1);
+      }
     }
   } else if (isMac) {
     if (commandExists('brew')) {
