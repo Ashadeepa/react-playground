@@ -4,6 +4,29 @@ import * as db from './db.js'
 
 const DEFAULT_MODEL = process.env.MODEL || 'claude-sonnet-4.5'
 const CONTEXT_WINDOW = 20
+const CLIENT_MAX_RETRIES = 5
+const CLIENT_RETRY_DELAY_MS = 1000
+
+// Track any in-flight CopilotClient by thread ID so deletes can stop them
+const activeClients = new Map()
+
+// Retry helper for CopilotClient operations that may fail with "Client not connected"
+async function withClientRetry(fn, retries = CLIENT_MAX_RETRIES) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await fn()
+    } catch (err) {
+      const isNotConnected = err.message && err.message.includes('not connected')
+      if (isNotConnected && attempt < retries) {
+        const delay = CLIENT_RETRY_DELAY_MS * attempt
+        console.warn(`[copilot] Client not connected (attempt ${attempt}/${retries}), retrying in ${delay}ms...`)
+        await new Promise(r => setTimeout(r, delay))
+      } else {
+        throw err
+      }
+    }
+  }
+}
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -60,9 +83,13 @@ export function health(req, res) {
 
 export async function listModels(req, res) {
   try {
-    const client = new CopilotClient()
-    const models = await client.listModels()
-    await client.stop()
+    const models = await withClientRetry(async () => {
+      const client = new CopilotClient()
+      await client.start()
+      const result = await client.listModels()
+      await client.stop()
+      return result
+    })
     json(res, 200, {
       models: models.map(m => ({ id: m.id, name: m.name, owned_by: 'github-copilot' })),
     })
@@ -114,6 +141,12 @@ export async function deleteThreadHandler(req, res, threadId) {
   const thread = db.getThread(threadId)
   if (!thread) return json(res, 404, { error: { message: 'Thread not found' } })
 
+  const activeClient = activeClients.get(threadId)
+  if (activeClient) {
+    activeClients.delete(threadId)
+    await activeClient.stop().catch(() => {})
+  }
+
   db.deleteThread(threadId)
   json(res, 200, { message: 'Thread deleted' })
 }
@@ -163,11 +196,17 @@ export async function createMessage(req, res, threadId) {
 
   let client
   try {
-    client = new CopilotClient()
-    const session = await client.createSession({
-      model: thread.model,
-      streaming: stream,
+    const { client: c, session } = await withClientRetry(async () => {
+      const cl = new CopilotClient()
+      await cl.start()
+      const s = await cl.createSession({
+        model: thread.model,
+        streaming: stream,
+      })
+      return { client: cl, session: s }
     })
+    client = c
+    activeClients.set(threadId, client)
 
     if (stream) {
       // --- SSE streaming path ---
@@ -206,13 +245,14 @@ export async function createMessage(req, res, threadId) {
     }
   } catch (err) {
     if (client) await client.stop().catch(() => {})
-    // If headers already sent (SSE), write error event and end
     if (res.headersSent) {
       sseWrite(res, 'error', { message: err.message })
       res.end()
     } else {
       json(res, 500, { error: { message: err.message } })
     }
+  } finally {
+    activeClients.delete(threadId)
   }
 }
 

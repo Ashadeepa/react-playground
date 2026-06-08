@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useId } from 'react'
+import React, { useRef, useState, useLayoutEffect, useId } from 'react'
 import { ArrowUp, Square } from 'lucide-react'
 import { cn } from '../lib/utils'
 
@@ -15,7 +15,7 @@ export function ChatInput({ onSend, onStop, loading, streaming }: Props) {
 
   const inputId = useId()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
@@ -44,7 +44,7 @@ export function ChatInput({ onSend, onStop, loading, streaming }: Props) {
       <div className="mx-auto max-w-3xl">
         <label htmlFor={inputId} className="sr-only">Message input</label>
         <div className={cn(
-          'flex items-end gap-2 rounded-3xl border border-border/60 bg-[hsl(var(--muted))] px-4 py-3 shadow-sm transition-all',
+          'flex items-end gap-2 rounded-3xl border border-border/60 bg-[hsl(var(--muted))] px-4 py-3 shadow-sm transition-shadow',
           'focus-within:border-border focus-within:shadow-md',
         )}>
           <textarea
@@ -63,7 +63,7 @@ export function ChatInput({ onSend, onStop, loading, streaming }: Props) {
               type="button"
               onClick={onStop}
               aria-label="Stop generating"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background hover:opacity-80 transition-all"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background hover:opacity-80"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
             </button>
@@ -74,7 +74,7 @@ export function ChatInput({ onSend, onStop, loading, streaming }: Props) {
               disabled={!canSend}
               aria-label="Send message"
               className={cn(
-                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all',
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
                 canSend
                   ? 'bg-foreground text-background hover:opacity-80 scale-100'
                   : 'bg-border text-muted-foreground cursor-not-allowed scale-95'

@@ -45,7 +45,7 @@ export const Header = memo(function Header({ models, model, onModelChange, loadi
         <button
           onClick={() => dispatch({ type: 'TOGGLE_TIMESTAMPS' })}
           className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
+            'flex h-8 w-8 items-center justify-center rounded-lg',
             settings.showTimestamps
               ? 'bg-[hsl(var(--muted))] text-foreground'
               : 'text-muted-foreground hover:bg-[hsl(var(--muted))] hover:text-foreground'
@@ -57,7 +57,7 @@ export const Header = memo(function Header({ models, model, onModelChange, loadi
 
         <button
           onClick={onToggleTheme}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-[hsl(var(--muted))] hover:text-foreground transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-[hsl(var(--muted))] hover:text-foreground"
           title="Toggle theme"
         >
           {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}

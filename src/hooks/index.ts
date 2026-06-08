@@ -249,6 +249,7 @@ export function useChat(activeId: string | null) {
       let assistantContent = ''
       let resultTitle: string | undefined
       let eventType = ''
+      const streamingTempId = -(Date.now() + 1)
 
       while (true) {
         const { done, value } = await reader.read()
@@ -271,15 +272,15 @@ export function useChat(activeId: string | null) {
                 assistantContent += data.content
                 setMessages(prev => {
                   const last = prev[prev.length - 1]
-                  if (last?.role === 'assistant' && last.id === undefined) {
-                    return [...prev.slice(0, -1), { role: 'assistant' as const, content: assistantContent }]
+                  if (last?.role === 'assistant' && last.id === streamingTempId) {
+                    return [...prev.slice(0, -1), { id: streamingTempId, role: 'assistant' as const, content: assistantContent }]
                   }
-                  return [...prev, { role: 'assistant' as const, content: assistantContent }]
+                  return [...prev, { id: streamingTempId, role: 'assistant' as const, content: assistantContent }]
                 })
                 break
               case 'done':
                 setMessages(prev => {
-                  const idx = prev.findIndex(m => m.role === 'assistant' && m.id === undefined)
+                  const idx = prev.findIndex(m => m.id === streamingTempId)
                   if (idx >= 0) {
                     const next = [...prev]
                     next[idx] = data.message
@@ -287,6 +288,8 @@ export function useChat(activeId: string | null) {
                   }
                   return [...prev, data.message]
                 })
+                setLoading(false)
+                setStreaming(false)
                 break
               case 'error':
                 throw new Error(data.message)

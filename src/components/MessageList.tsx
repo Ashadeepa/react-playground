@@ -25,7 +25,7 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
       <div className="flex flex-col items-end gap-1">
         <div className="max-w-[70%] rounded-3xl bg-[hsl(var(--user-bubble))] px-5 py-3 text-sm leading-relaxed text-foreground">
           {lines.map((line, i) => (
-            <React.Fragment key={i}>
+            <React.Fragment key={`${i}:${line}`}>
               {line}
               {i < lines.length - 1 && <br />}
             </React.Fragment>
@@ -40,7 +40,7 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
     <div className="max-w-[85%] flex flex-col gap-1">
       <div className="text-sm leading-relaxed text-foreground">
         {lines.map((line, i) => (
-          <React.Fragment key={i}>
+          <React.Fragment key={`${i}:${line}`}>
             {line}
             {i < lines.length - 1 && <br />}
           </React.Fragment>
@@ -70,14 +70,12 @@ export function MessageList({ messages, loading, streaming, error }: Props) {
   useLayoutEffect(() => {
     const lengthChanged = messages.length !== prevLengthRef.current
     prevLengthRef.current = messages.length
-    // Smooth scroll only when a new message arrives; instant scroll while streaming
-    // to avoid the scroll animation fighting itself on every delta update
     bottomRef.current?.scrollIntoView({ behavior: lengthChanged && !streaming ? 'smooth' : 'instant' })
-  }, [messages, loading, streaming])
+  }, [messages, streaming])
 
   // Show thinking dots when loading but no streaming assistant content yet
   const lastMsg = messages[messages.length - 1]
-  const showThinking = loading && !(lastMsg?.role === 'assistant' && lastMsg.id === undefined)
+  const showThinking = loading && !(lastMsg?.role === 'assistant' && typeof lastMsg.id === 'number' && lastMsg.id < 0)
 
   return (
     <div className="flex-1 overflow-y-auto scrollbar-hide bg-[hsl(var(--chat-bg))]">
@@ -89,7 +87,7 @@ export function MessageList({ messages, loading, streaming, error }: Props) {
         )}
 
         {messages.map((msg, i) => (
-          <MessageBubble key={msg.id ?? `msg-${i}`} msg={msg} />
+          <MessageBubble key={msg.id ?? `streaming-${i}`} msg={msg} />
         ))}
 
         {showThinking && <ThinkingIndicator />}

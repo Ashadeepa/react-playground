@@ -24,7 +24,7 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
       <div className="flex h-14 shrink-0 items-center justify-between px-4">
         <button
           onClick={onCreate}
-          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))] transition-colors"
+          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[hsl(var(--sidebar-foreground))] hover:bg-[hsl(var(--sidebar-accent))]"
         >
           <Plus className="h-4 w-4" />
           <span>New chat</span>
@@ -62,7 +62,7 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
                 <li key={thread.id}>
                   <div
                     className={cn(
-                      'group flex items-center gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer transition-colors select-none',
+                      'group flex items-center gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer select-none',
                       thread.id === activeId
                         ? 'bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-foreground))] font-medium'
                         : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--sidebar-accent))] hover:text-[hsl(var(--sidebar-foreground))]'
@@ -74,7 +74,7 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
                     <span className="flex-1 truncate">{thread.title || 'New chat'}</span>
                     <button
                       className={cn(
-                        'shrink-0 rounded p-1 text-[hsl(var(--muted-foreground))] transition-opacity hover:text-[hsl(var(--sidebar-foreground))]',
+                        'shrink-0 rounded p-1 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--sidebar-foreground))]',
                         hoveredId === thread.id || thread.id === activeId ? 'opacity-100' : 'opacity-0 pointer-events-none'
                       )}
                       onClick={e => { e.stopPropagation(); onDelete(thread.id) }}
