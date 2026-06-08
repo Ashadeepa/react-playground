@@ -23,7 +23,7 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
   if (isUser) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <div className="max-w-[70%] rounded-3xl bg-[hsl(var(--user-bubble))] px-5 py-3 text-sm leading-relaxed text-foreground">
+        <div className="max-w-[70%] break-words rounded-3xl bg-[hsl(var(--user-bubble))] px-5 py-3 text-sm leading-relaxed text-foreground">
           {lines.map((line, i) => (
             <React.Fragment key={`${i}:${line}`}>
               {line}
@@ -38,7 +38,7 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
 
   return (
     <div className="max-w-[85%] flex flex-col gap-1">
-      <div className="text-sm leading-relaxed text-foreground">
+      <div className="break-words text-sm leading-relaxed text-foreground">
         {lines.map((line, i) => (
           <React.Fragment key={`${i}:${line}`}>
             {line}

@@ -35,22 +35,6 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
         </div>
       </div>
 
-      {/* Search: drives useThreadSearch (useDeferredValue + useTransition) */}
-      {threads.length > 1 && (
-        <div className="px-3 pb-2">
-          <div className="flex items-center gap-2 rounded-lg bg-[hsl(var(--sidebar-accent))] px-2.5 py-1.5">
-            <Search className="h-3.5 w-3.5 text-[hsl(var(--muted-foreground))]" />
-            <input
-              type="text"
-              value={query}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search chats..."
-              className="flex-1 bg-transparent text-xs text-[hsl(var(--sidebar-foreground))] placeholder:text-[hsl(var(--muted-foreground))] focus:outline-none"
-            />
-          </div>
-        </div>
-      )}
-
       <ScrollArea className="flex-1 px-2">
         <div className={cn('py-1 transition-opacity', isPending && 'opacity-60')}>
           {filteredThreads.length === 0 ? (
@@ -63,7 +47,7 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
                 <li key={thread.id}>
                   <div
                     className={cn(
-                      'group flex items-center gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer select-none',
+                      'group flex items-center justify-between rounded-lg px-3 py-2 text-sm cursor-pointer select-none overflow-hidden',
                       thread.id === activeId
                         ? 'bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-foreground))] font-medium'
                         : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--sidebar-accent))] hover:text-[hsl(var(--sidebar-foreground))]'
@@ -72,16 +56,13 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
                     onMouseLeave={() => setHoveredId(null)}
                     onClick={() => onSelect(thread.id)}
                   >
-                    <span className="flex-1 truncate">{thread.title || 'New chat'}</span>
+                    <span className="min-w-0 truncate" title={thread.title || 'New chat'}>{thread.title || 'New chat'}</span>
                     <button
-                      className={cn(
-                        'shrink-0 rounded p-1 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--sidebar-foreground))]',
-                        hoveredId === thread.id || thread.id === activeId ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                      )}
+                      className="hidden shrink-0 rounded p-1 text-red-400 hover:text-red-500 group-hover:block"
                       onClick={e => { e.stopPropagation(); onDelete(thread.id) }}
                       title="Delete"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </li>
