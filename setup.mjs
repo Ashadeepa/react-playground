@@ -1,10 +1,12 @@
-import { execSync, spawn } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import { platform } from 'node:os';
 
 const isWin = platform() === 'win32';
+const isMac = platform() === 'darwin';
 
 const green = (msg) => console.log(`\x1b[32m${msg}\x1b[0m`);
 const yellow = (msg) => console.log(`\x1b[33m${msg}\x1b[0m`);
+const red = (msg) => console.error(`\x1b[31m${msg}\x1b[0m`);
 
 function commandExists(cmd) {
   try {
@@ -19,19 +21,26 @@ function run(cmd) {
   execSync(cmd, { stdio: 'inherit' });
 }
 
-// Check gh CLI
-yellow('==> Checking gh CLI...');
+// ─── Step 1: Install gh CLI ─────────────────────────────────────────────────
+
+yellow('==> Step 1: Checking gh CLI...');
 
 if (!commandExists('gh')) {
   yellow('gh CLI not found. Installing...');
 
   if (isWin) {
     run('winget install --id GitHub.cli -e --accept-source-agreements --accept-package-agreements');
-  } else if (platform() === 'darwin') {
+    // winget installs to a path not in current session — tell user to restart
+    if (!commandExists('gh')) {
+      red('\ngh installed but not in PATH yet.');
+      red('Please close and reopen your terminal, then run: npm run setup');
+      process.exit(1);
+    }
+  } else if (isMac) {
     if (commandExists('brew')) {
       run('brew install gh');
     } else {
-      console.error('Homebrew not found. Install gh manually: https://cli.github.com');
+      red('Homebrew not found. Install gh manually: https://cli.github.com');
       process.exit(1);
     }
   } else {
@@ -45,16 +54,18 @@ if (!commandExists('gh')) {
       run('sudo dnf config-manager --add-repo https://cli.github.com/packages/rpm/gh-cli.repo');
       run('sudo dnf install -y gh');
     } else {
-      console.error('Unsupported Linux distro. Install gh manually: https://cli.github.com');
+      red('Unsupported Linux distro. Install gh manually: https://cli.github.com');
       process.exit(1);
     }
   }
+  green('gh CLI installed successfully.');
 } else {
   green('gh CLI already installed.');
 }
 
-// Check auth
-yellow('==> Checking gh auth status...');
+// ─── Step 2: Authenticate with GitHub ───────────────────────────────────────
+
+yellow('\n==> Step 2: Checking GitHub authentication...');
 
 try {
   execSync('gh auth status', { stdio: 'ignore' });
@@ -62,12 +73,13 @@ try {
   run('gh auth status');
 } catch {
   yellow('Not logged in. Starting GitHub login...');
-  const child = spawn('gh', ['auth', 'login'], { stdio: 'inherit' });
-  child.on('close', (code) => {
-    if (code === 0) {
-      green('\n==> Setup complete! Run: npm install && npm run dev');
-    } else {
-      process.exit(code);
-    }
-  });
+  const result = spawnSync('gh', ['auth', 'login'], { stdio: 'inherit' });
+  if (result.status !== 0) {
+    red('GitHub login failed. Run "gh auth login" manually.');
+    process.exit(result.status || 1);
+  }
 }
+
+// ─── Done ───────────────────────────────────────────────────────────────────
+
+green('\n==> Setup complete! Run: npm install && npm run dev');
