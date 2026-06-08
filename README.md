@@ -1,6 +1,6 @@
-# React Hooks Workshop
+# React Chat Workshop
 
-A hands-on workshop built around a full-stack ChatGPT-style application. Learn **all major React hooks** by completing progressive tasks that add real features to a working AI chat app.
+A hands-on workshop built around a full-stack ChatGPT-style application. Build real features for a working AI chat app through **10 progressive tasks** that cover React fundamentals and advanced patterns.
 
 ## Workshop Overview
 
