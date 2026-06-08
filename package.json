@@ -1,0 +1,33 @@
+{
+  "name": "copilot-chat",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "setup": "bash setup.sh",
+    "dev": "node server/index.js & rsbuild dev",
+    "build": "rsbuild build",
+    "start": "node server/index.js",
+    "preview": "rsbuild preview"
+  },
+  "dependencies": {
+    "@github/copilot-sdk": "latest",
+    "@radix-ui/react-scroll-area": "^1.2.11",
+    "@radix-ui/react-select": "^2.3.0",
+    "@radix-ui/react-separator": "^1.1.9",
+    "@rsbuild/plugin-tailwindcss": "^2.0.2",
+    "better-sqlite3": "^12.10.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.17.0",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "^4.3.0"
+  },
+  "devDependencies": {
+    "@rsbuild/core": "latest",
+    "@rsbuild/plugin-react": "latest",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "react": "^18",
+    "react-dom": "^18"
+  }
+}

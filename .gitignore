@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/chat_history.json
+data/chat.db
+data/chat.db-wal
+data/chat.db-shm
+.env

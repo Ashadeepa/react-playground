@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background:             0 0% 100%;
+    --foreground:             0 0% 13%;
+    --card:                   0 0% 100%;
+    --card-foreground:        0 0% 13%;
+    --popover:                0 0% 100%;
+    --popover-foreground:     0 0% 13%;
+    --primary:                0 0% 13%;
+    --primary-foreground:     0 0% 100%;
+    --secondary:              0 0% 96%;
+    --secondary-foreground:   0 0% 13%;
+    --muted:                  0 0% 96%;
+    --muted-foreground:       0 0% 45%;
+    --accent:                 0 0% 96%;
+    --accent-foreground:      0 0% 13%;
+    --destructive:            0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border:                 0 0% 90%;
+    --input:                  0 0% 90%;
+    --ring:                   0 0% 13%;
+    --radius:                 0.75rem;
+
+    --sidebar-bg:             0 0% 97%;
+    --sidebar-foreground:     0 0% 13%;
+    --sidebar-muted:          0 0% 90%;
+    --sidebar-accent:         0 0% 92%;
+    --chat-bg:                0 0% 100%;
+    --user-bubble:            0 0% 95%;
+  }
+
+  .dark {
+    --background:             0 0% 13%;
+    --foreground:             0 0% 93%;
+    --card:                   0 0% 13%;
+    --card-foreground:        0 0% 93%;
+    --popover:                0 0% 17%;
+    --popover-foreground:     0 0% 93%;
+    --primary:                0 0% 93%;
+    --primary-foreground:     0 0% 13%;
+    --secondary:              0 0% 17%;
+    --secondary-foreground:   0 0% 93%;
+    --muted:                  0 0% 17%;
+    --muted-foreground:       0 0% 64%;
+    --accent:                 0 0% 20%;
+    --accent-foreground:      0 0% 93%;
+    --destructive:            0 62% 30%;
+    --destructive-foreground: 0 0% 93%;
+    --border:                 0 0% 22%;
+    --input:                  0 0% 22%;
+    --ring:                   0 0% 80%;
+
+    --sidebar-bg:             0 0% 10%;
+    --sidebar-foreground:     0 0% 93%;
+    --sidebar-muted:          0 0% 20%;
+    --sidebar-accent:         0 0% 18%;
+    --chat-bg:                0 0% 13%;
+    --user-bubble:            0 0% 20%;
+  }
+}
+
+@layer base {
+  * { border-color: hsl(var(--border)); }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: 'Söhne', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
