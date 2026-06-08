@@ -13,10 +13,8 @@ export function ChatInput({ onSend, onStop, loading, streaming }: Props) {
   const [input, setInput] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // useId: generates a unique ID for accessible labeling
   const inputId = useId()
 
-  // Auto-resize textarea
   useEffect(() => {
     const el = textareaRef.current
     if (!el) return

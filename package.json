@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "setup": "bash setup.sh",
-    "dev": "node server/index.js & rsbuild dev",
+    "setup": "node setup.mjs",
+    "dev": "concurrently -n server,client -c blue,green \"node server/index.js\" \"rsbuild dev\"",
+    "dev:server": "node server/index.js",
+    "dev:client": "rsbuild dev",
     "build": "rsbuild build",
     "start": "node server/index.js",
     "preview": "rsbuild preview"
@@ -27,6 +29,7 @@
     "@rsbuild/plugin-react": "latest",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "concurrently": "^9.1.0",
     "react": "^18",
     "react-dom": "^18"
   }

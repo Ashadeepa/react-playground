@@ -1,7 +1,6 @@
 import { memo, useState } from 'react'
 import { Plus, Trash2, Search } from 'lucide-react'
 import { ScrollArea } from './ui/scroll-area'
-import { HookLegend } from './HookLegend'
 import { cn } from '../lib/utils'
 import { useThreadSearch, useOnlineStatus } from '../hooks'
 import type { Thread } from '../hooks'
@@ -17,10 +16,7 @@ interface Props {
 export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCreate, onDelete }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
 
-  // useThreadSearch demonstrates: useDeferredValue, useTransition, useMemo
   const { query, setSearchQuery, filteredThreads, isPending } = useThreadSearch(threads)
-
-  // useOnlineStatus demonstrates: useSyncExternalStore
   const isOnline = useOnlineStatus()
 
   return (
@@ -93,9 +89,6 @@ export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCr
           )}
         </div>
       </ScrollArea>
-
-      {/* HookLegend: collapsible panel showing all hooks demonstrated */}
-      <HookLegend />
     </aside>
   )
 })

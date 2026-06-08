@@ -1,5 +1,4 @@
 import React, { memo, useRef, useLayoutEffect, useMemo } from 'react'
-import { cn } from '../lib/utils'
 import { useSettings } from '../hooks'
 import type { Message } from '../hooks'
 
@@ -14,10 +13,8 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
   const isUser = msg.role === 'user'
   const lines  = msg.content.split('\n')
 
-  // useContext: access app settings (showTimestamps, compactMode)
   const { settings } = useSettings()
 
-  // useMemo: format timestamp only when needed
   const timestamp = useMemo(() => {
     if (!settings.showTimestamps || !msg.created_at) return null
     return new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -25,11 +22,8 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
 
   if (isUser) {
     return (
-      <div className={cn('flex flex-col items-end', settings.compactMode ? 'gap-0.5' : 'gap-1')}>
-        <div className={cn(
-          'max-w-[70%] rounded-3xl bg-[hsl(var(--user-bubble))] px-5 text-sm leading-relaxed text-foreground',
-          settings.compactMode ? 'py-2' : 'py-3'
-        )}>
+      <div className="flex flex-col items-end gap-1">
+        <div className="max-w-[70%] rounded-3xl bg-[hsl(var(--user-bubble))] px-5 py-3 text-sm leading-relaxed text-foreground">
           {lines.map((line, i) => (
             <React.Fragment key={i}>
               {line}
@@ -43,8 +37,8 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
   }
 
   return (
-    <div className={cn('max-w-[85%] flex flex-col', settings.compactMode ? 'gap-0.5' : 'gap-1')}>
-      <div className={cn('text-sm leading-relaxed text-foreground', settings.compactMode && 'text-xs')}>
+    <div className="max-w-[85%] flex flex-col gap-1">
+      <div className="text-sm leading-relaxed text-foreground">
         {lines.map((line, i) => (
           <React.Fragment key={i}>
             {line}

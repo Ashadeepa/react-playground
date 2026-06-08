@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Sun, Moon, Clock, Rows3 } from 'lucide-react'
+import { Sun, Moon, Clock } from 'lucide-react'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select'
 import { useSettings } from '../hooks'
 import { cn } from '../lib/utils'
@@ -20,7 +20,6 @@ interface Props {
 }
 
 export const Header = memo(function Header({ models, model, onModelChange, loading, threadTitle, theme, onToggleTheme }: Props) {
-  // useContext: access settings from SettingsContext (demonstrates useReducer dispatch)
   const { settings, dispatch } = useSettings()
 
   return (
@@ -43,7 +42,6 @@ export const Header = memo(function Header({ models, model, onModelChange, loadi
           </Select>
         )}
 
-        {/* useReducer dispatch: toggle timestamps */}
         <button
           onClick={() => dispatch({ type: 'TOGGLE_TIMESTAMPS' })}
           className={cn(
@@ -55,20 +53,6 @@ export const Header = memo(function Header({ models, model, onModelChange, loadi
           title="Toggle timestamps"
         >
           <Clock className="h-4 w-4" />
-        </button>
-
-        {/* useReducer dispatch: toggle compact mode */}
-        <button
-          onClick={() => dispatch({ type: 'TOGGLE_COMPACT' })}
-          className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
-            settings.compactMode
-              ? 'bg-[hsl(var(--muted))] text-foreground'
-              : 'text-muted-foreground hover:bg-[hsl(var(--muted))] hover:text-foreground'
-          )}
-          title="Toggle compact mode"
-        >
-          <Rows3 className="h-4 w-4" />
         </button>
 
         <button

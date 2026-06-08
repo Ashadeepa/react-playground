@@ -1,5 +1,5 @@
 import { useState, useCallback, useReducer, useMemo } from 'react'
-import { useModels, useThreads, useChat, useTheme, useMessageCount, useOnlineStatus, useWindowSize, SettingsContext, settingsReducer } from './hooks'
+import { useModels, useThreads, useChat, useTheme, SettingsContext, settingsReducer } from './hooks'
 import { Sidebar } from './components/Sidebar'
 import { Header } from './components/Header'
 import { MessageList } from './components/MessageList'
@@ -13,26 +13,11 @@ export default function App() {
   const { messages, loading, streaming, error, send, stop } = useChat(activeId)
   const { theme, toggle: toggleTheme } = useTheme()
 
-  // useReducer: manages app settings via dispatch actions
-  const [settings, dispatch] = useReducer(settingsReducer, { showTimestamps: false, compactMode: false })
-
-  // useMemo: memoize the context value to prevent unnecessary re-renders
+  const [settings, dispatch] = useReducer(settingsReducer, { showTimestamps: true })
   const settingsCtx = useMemo(() => ({ settings, dispatch }), [settings])
 
-  // Custom hook: useMessageCount (demonstrates useMemo internally)
-  const msgCounts = useMessageCount(messages)
-
-  // Custom hook: useWindowSize (demonstrates useSyncExternalStore)
-  const windowSize = useWindowSize()
-
   const activeThread = threads.find(t => t.id === activeId)
-
-  // useMemo: derive thread title with message count info
-  const headerTitle = useMemo(() => {
-    const base = activeThread?.title || 'New chat'
-    if (msgCounts.total > 0) return `${base} (${msgCounts.total} msgs)`
-    return base
-  }, [activeThread?.title, msgCounts.total])
+  const headerTitle = activeThread?.title || 'New chat'
 
   const handleSend = useCallback(async (text: string) => {
     let threadId = activeId
