@@ -39,7 +39,8 @@ function run(cmd) {
 
 function hasCopilotScope() {
   try {
-    const output = execSync('gh auth status 2>&1', { encoding: 'utf-8' });
+    const result = spawnSync('gh', ['auth', 'status'], { encoding: 'utf-8' });
+    const output = (result.stdout || '') + (result.stderr || '');
     const scopesLine = output.split('\n').find(line => line.includes('Token scopes'));
     return scopesLine ? scopesLine.includes("'copilot'") : false;
   } catch {
@@ -140,17 +141,18 @@ if (!hasCopilotScope()) {
 
 // 3b: SDK smoke test — verify Copilot subscription works end-to-end
 yellow('Validating Copilot SDK access (this may take a few seconds)...');
+let client;
 try {
   const { CopilotClient } = await import('@github/copilot-sdk');
-  const client = new CopilotClient();
+  client = new CopilotClient();
   await client.start();
 
-  const models = await Promise.race([
-    client.listModels(),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out after 15s')), 15000)),
-  ]);
-
-  await client.stop();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Timed out after 15s')), 15000);
+  });
+  const models = await Promise.race([client.listModels(), timeout]);
+  clearTimeout(timer);
 
   if (!models || models.length === 0) {
     throw new Error('No models returned — Copilot access may not be active.');
@@ -173,6 +175,8 @@ try {
     red('  If the problem persists, try: gh auth logout && npm run setup');
   }
   process.exit(1);
+} finally {
+  await client?.stop?.();
 }
 
 // ─── Done ───────────────────────────────────────────────────────────────────
