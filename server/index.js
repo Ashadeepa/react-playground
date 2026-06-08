@@ -1,3 +1,8 @@
+// Allow self-signed certs in dev (corporate proxy)
+if (!process.env.NODE_TLS_REJECT_UNAUTHORIZED) {
+  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+}
+
 import http from 'http'
 import {
   health,

@@ -157,12 +157,19 @@ export interface MessageAttachment {
   displayName: string
 }
 
+export interface ToolBlock {
+  type: string
+  data: Record<string, any>
+  status: 'loading' | 'success' | 'error'
+}
+
 export interface Message {
   id?: number
   role: 'user' | 'assistant'
   content: string
   created_at?: string
   attachments?: MessageAttachment[]
+  tool_blocks?: ToolBlock[]
 }
 
 export function useChat(activeId: string | null) {
@@ -263,6 +270,8 @@ export function useChat(activeId: string | null) {
       let resultTitle: string | undefined
       let eventType = ''
       const streamingTempId = -(Date.now() + 1)
+      let toolBlocks: ToolBlock[] = []
+      let toolBlocksRef: ToolBlock[] | undefined = undefined
 
       while (true) {
         const { done, value } = await reader.read()
@@ -286,9 +295,35 @@ export function useChat(activeId: string | null) {
                 setMessages(prev => {
                   const last = prev[prev.length - 1]
                   if (last?.role === 'assistant' && last.id === streamingTempId) {
-                    return [...prev.slice(0, -1), { id: streamingTempId, role: 'assistant' as const, content: assistantContent }]
+                    return [...prev.slice(0, -1), { id: streamingTempId, role: 'assistant' as const, content: assistantContent, tool_blocks: toolBlocksRef }]
                   }
-                  return [...prev, { id: streamingTempId, role: 'assistant' as const, content: assistantContent }]
+                  return [...prev, { id: streamingTempId, role: 'assistant' as const, content: assistantContent, tool_blocks: toolBlocksRef }]
+                })
+                break
+              case 'tool_start':
+                toolBlocks = [...toolBlocks, { type: data.toolName, data: { input: data.input }, status: 'loading' }]
+                toolBlocksRef = [...toolBlocks]
+                setMessages(prev => {
+                  const last = prev[prev.length - 1]
+                  if (last?.role === 'assistant' && last.id === streamingTempId) {
+                    return [...prev.slice(0, -1), { ...last, tool_blocks: toolBlocksRef }]
+                  }
+                  return [...prev, { id: streamingTempId, role: 'assistant' as const, content: assistantContent, tool_blocks: toolBlocksRef }]
+                })
+                break
+              case 'tool_complete':
+                toolBlocks = toolBlocks.map(b =>
+                  b.type === data.toolName && b.status === 'loading'
+                    ? data.block
+                    : b
+                )
+                toolBlocksRef = [...toolBlocks]
+                setMessages(prev => {
+                  const last = prev[prev.length - 1]
+                  if (last?.role === 'assistant' && last.id === streamingTempId) {
+                    return [...prev.slice(0, -1), { ...last, tool_blocks: toolBlocksRef }]
+                  }
+                  return prev
                 })
                 break
               case 'done':

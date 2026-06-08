@@ -17,6 +17,11 @@ if (!cols.some(c => c.name === 'system_prompt')) {
   db.exec(`ALTER TABLE threads ADD COLUMN system_prompt TEXT`)
 }
 
+const msgCols = db.prepare(`PRAGMA table_info(messages)`).all()
+if (!msgCols.some(c => c.name === 'tool_blocks')) {
+  db.exec(`ALTER TABLE messages ADD COLUMN tool_blocks TEXT`)
+}
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS threads (
     id TEXT PRIMARY KEY,
@@ -77,8 +82,8 @@ const _deleteThread = db.prepare(`
 // --- Message queries ---
 
 const _insertMessage = db.prepare(`
-  INSERT INTO messages (thread_id, role, content, created_at)
-  VALUES (?, ?, ?, ?)
+  INSERT INTO messages (thread_id, role, content, created_at, tool_blocks)
+  VALUES (?, ?, ?, ?, ?)
 `)
 
 const _getMessages = db.prepare(`
@@ -131,15 +136,23 @@ export function deleteThread(id) {
   return result.changes > 0
 }
 
-export function addMessage(threadId, role, content) {
+export function addMessage(threadId, role, content, toolBlocks = null) {
   const now = new Date().toISOString()
-  const info = _insertMessage.run(threadId, role, content, now)
+  const blocksJson = toolBlocks && toolBlocks.length > 0 ? JSON.stringify(toolBlocks) : null
+  const info = _insertMessage.run(threadId, role, content, now, blocksJson)
   touchThread(threadId)
-  return { id: info.lastInsertRowid, thread_id: threadId, role, content, created_at: now }
+  const msg = { id: info.lastInsertRowid, thread_id: threadId, role, content, created_at: now }
+  if (toolBlocks && toolBlocks.length > 0) msg.tool_blocks = toolBlocks
+  return msg
 }
 
 export function getMessages(threadId, limit = 50, offset = 0) {
-  const rows = _getMessages.all(threadId, limit, offset)
+  const rows = _getMessages.all(threadId, limit, offset).map(row => {
+    if (row.tool_blocks) {
+      try { row.tool_blocks = JSON.parse(row.tool_blocks) } catch { row.tool_blocks = null }
+    }
+    return row
+  })
   const { count } = _getMessageCount.get(threadId)
   return { messages: rows, total: count, limit, offset }
 }

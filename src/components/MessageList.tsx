@@ -1,6 +1,7 @@
 import React, { memo, useRef, useLayoutEffect, useMemo } from 'react'
 import { useSettings } from '../hooks'
 import type { Message } from '../hooks'
+import { ToolBlockRenderer } from './ToolBlocks'
 
 interface Props {
   messages: Message[]
@@ -47,7 +48,10 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: Message }) {
           </React.Fragment>
         ))}
       </div>
-      {timestamp && <span className="text-[10px] text-[hsl(var(--muted-foreground))]">{timestamp}</span>}
+      {msg.tool_blocks && msg.tool_blocks.length > 0 && (
+        <ToolBlockRenderer blocks={msg.tool_blocks} />
+      )}
+      {timestamp && <span className="text-[10px] text-[hsl(var(--muted-foreground))] px-2">{timestamp}</span>}
     </div>
   )
 })

@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { CopilotClient } from '@github/copilot-sdk'
 import * as db from './db.js'
+import { tools } from './tools.js'
 
 const DEFAULT_MODEL = process.env.MODEL || 'claude-sonnet-4.5'
 const SYSTEM_PROMPT = process.env.SYSTEM_PROMPT || null
@@ -219,7 +220,7 @@ export async function createMessage(req, res, threadId) {
       const cl = new CopilotClient()
       await cl.start()
       const effectiveModel = attachments.length > 0 ? 'claude-sonnet-4-6' : thread.model
-      const sessionConfig = { model: effectiveModel, streaming: stream }
+      const sessionConfig = { model: effectiveModel, streaming: stream, tools }
       const activeSystemPrompt = thread.system_prompt || SYSTEM_PROMPT
       if (activeSystemPrompt) {
         sessionConfig.customAgents = [{ name: 'custom', prompt: activeSystemPrompt }]
@@ -237,6 +238,7 @@ export async function createMessage(req, res, threadId) {
       sseWrite(res, 'user_message', userMsg)
 
       let fullContent = ''
+      let toolBlocks = []
 
       session.on('assistant.message_delta', (event) => {
         const delta = event.data.deltaContent
@@ -246,6 +248,26 @@ export async function createMessage(req, res, threadId) {
         }
       })
 
+      session.on('tool.execution_start', (event) => {
+        const { toolName, toolCallId, input } = event.data || {}
+        sseWrite(res, 'tool_start', { toolName, toolCallId, input })
+      })
+
+      session.on('tool.execution_complete', (event) => {
+        const { toolName, toolCallId, result } = event.data || {}
+        let toolData = null
+        try {
+          // SDK wraps results as { content: "<json string>", detailedContent: "..." }
+          const raw = result?.content || result
+          toolData = typeof raw === 'string' ? JSON.parse(raw) : raw
+        } catch {
+          toolData = { raw: result }
+        }
+        const block = { type: toolData?.tool || toolName, data: toolData, status: 'success' }
+        toolBlocks.push(block)
+        sseWrite(res, 'tool_complete', { toolName, toolCallId, block })
+      })
+
       await new Promise((resolve, reject) => {
         session.on('session.idle', () => resolve())
         session.on('session.error', (event) => reject(new Error(event.data?.message || 'Session error')))
@@ -253,7 +275,7 @@ export async function createMessage(req, res, threadId) {
         session.send({ prompt: contextPrompt, attachments }).catch(reject)
       })
 
-      const assistantMsg = db.addMessage(threadId, 'assistant', fullContent)
+      const assistantMsg = db.addMessage(threadId, 'assistant', fullContent, toolBlocks)
       sseWrite(res, 'done', { message: assistantMsg })
       res.end()
       await client.stop()
