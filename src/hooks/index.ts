@@ -39,18 +39,12 @@ export interface AppSettings {
   showTimestamps: boolean
 }
 
-type SettingsAction =
-  | { type: 'TOGGLE_TIMESTAMPS' }
-  | { type: 'RESET' }
+export type SettingsAction = never
 
-const defaultSettings: AppSettings = { showTimestamps: true }
+export const defaultSettings: AppSettings = { showTimestamps: true }
 
-export function settingsReducer(state: AppSettings, action: SettingsAction): AppSettings {
-  switch (action.type) {
-    case 'TOGGLE_TIMESTAMPS': return { ...state, showTimestamps: !state.showTimestamps }
-    case 'RESET':             return defaultSettings
-    default:                  return state
-  }
+export function settingsReducer(state: AppSettings, _action: SettingsAction): AppSettings {
+  return state
 }
 
 export interface SettingsContextValue {
@@ -92,6 +86,7 @@ export function useThreadSearch(threads: Thread[]) {
 export interface ModelOption {
   id: string
   name: string
+  vision: boolean
 }
 
 export function useModels() {
@@ -100,7 +95,7 @@ export function useModels() {
   useEffect(() => {
     fetch('/models')
       .then(r => r.json())
-      .then(d => setModels((d.models || []).map((m: any) => ({ id: m.id, name: m.name || m.id }))))
+      .then(d => setModels((d.models || []).map((m: any) => ({ id: m.id, name: m.name || m.id, vision: m.vision ?? false }))))
       .catch(() => {})
   }, [])
 

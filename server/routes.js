@@ -3,6 +3,7 @@ import { CopilotClient } from '@github/copilot-sdk'
 import * as db from './db.js'
 
 const DEFAULT_MODEL = process.env.MODEL || 'claude-sonnet-4.5'
+const SYSTEM_PROMPT = process.env.SYSTEM_PROMPT || null
 const CONTEXT_WINDOW = 20
 const CLIENT_MAX_RETRIES = 5
 const CLIENT_RETRY_DELAY_MS = 1000
@@ -81,21 +82,20 @@ export function health(req, res) {
 
 // ─── Models ─────────────────────────────────────────────────────────────────
 
-export async function listModels(req, res) {
-  try {
-    const models = await withClientRetry(async () => {
-      const client = new CopilotClient()
-      await client.start()
-      const result = await client.listModels()
-      await client.stop()
-      return result
-    })
-    json(res, 200, {
-      models: models.map(m => ({ id: m.id, name: m.name, owned_by: 'github-copilot' })),
-    })
-  } catch (err) {
-    json(res, 500, { error: { message: err.message } })
-  }
+const MODELS = [
+  { id: 'auto',               name: 'Auto',               vision: false },
+  { id: 'claude-sonnet-4.6',  name: 'Claude Sonnet 4.6',  vision: true  },
+  { id: 'claude-sonnet-4.5',  name: 'Claude Sonnet 4.5',  vision: true  },
+  { id: 'claude-haiku-4.5',   name: 'Claude Haiku 4.5',   vision: true  },
+  { id: 'claude-opus-4.7',    name: 'Claude Opus 4.7',    vision: true  },
+  { id: 'claude-opus-4.6',    name: 'Claude Opus 4.6',    vision: true  },
+  { id: 'claude-opus-4.5',    name: 'Claude Opus 4.5',    vision: true  },
+  { id: 'gpt-5.4',            name: 'GPT-5.4',            vision: true  },
+  { id: 'gpt-5.3-codex',      name: 'GPT-5.3-Codex',      vision: true  },
+].map(m => ({ ...m, owned_by: 'github-copilot' }))
+
+export function listModels(req, res) {
+  json(res, 200, { models: MODELS })
 }
 
 // ─── Threads ────────────────────────────────────────────────────────────────
@@ -180,6 +180,28 @@ export async function createMessage(req, res, threadId) {
 
   const stream = body.stream !== false // default true
 
+  // Validate attachments if provided
+  const attachments = Array.isArray(body.attachments) ? body.attachments : []
+  if (attachments.length > 0) {
+    const modelInfo = MODELS.find(m => m.id === thread.model)
+    if (!modelInfo?.vision) {
+      return json(res, 400, { error: { message: `Model "${thread.model}" does not support image attachments. Switch to a vision-capable model (e.g. claude-sonnet-4.6).` } })
+    }
+    if (attachments.length > 5) {
+      return json(res, 400, { error: { message: 'Maximum 5 images per message.' } })
+    }
+    const MAX_IMAGE_BYTES = 3 * 1024 * 1024 // 3MB per image
+    for (const att of attachments) {
+      if (att.type === 'blob' && att.data) {
+        const sizeBytes = Math.ceil(att.data.length * 0.75) // base64 → bytes
+        if (sizeBytes > MAX_IMAGE_BYTES) {
+          const name = att.displayName || 'image'
+          return json(res, 400, { error: { message: `"${name}" exceeds the 3MB limit.` } })
+        }
+      }
+    }
+  }
+
   // Save user message
   const userMsg = db.addMessage(threadId, 'user', content)
 
@@ -199,10 +221,12 @@ export async function createMessage(req, res, threadId) {
     const { client: c, session } = await withClientRetry(async () => {
       const cl = new CopilotClient()
       await cl.start()
-      const s = await cl.createSession({
-        model: thread.model,
-        streaming: stream,
-      })
+      const sessionConfig = { model: thread.model, streaming: stream }
+      if (SYSTEM_PROMPT) {
+        sessionConfig.customAgents = [{ name: 'custom', prompt: SYSTEM_PROMPT }]
+        sessionConfig.agent = 'custom'
+      }
+      const s = await cl.createSession(sessionConfig)
       return { client: cl, session: s }
     })
     client = c
@@ -227,7 +251,7 @@ export async function createMessage(req, res, threadId) {
         session.on('session.idle', () => resolve())
         session.on('session.error', (event) => reject(new Error(event.data?.message || 'Session error')))
 
-        session.send({ prompt: contextPrompt }).catch(reject)
+        session.send({ prompt: contextPrompt, attachments }).catch(reject)
       })
 
       const assistantMsg = db.addMessage(threadId, 'assistant', fullContent)
@@ -236,7 +260,7 @@ export async function createMessage(req, res, threadId) {
       await client.stop()
     } else {
       // --- Non-streaming path ---
-      const response = await session.sendAndWait({ prompt: contextPrompt })
+      const response = await session.sendAndWait({ prompt: contextPrompt, attachments })
       const assistantContent = response?.data?.content || ''
       await client.stop()
 

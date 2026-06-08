@@ -11,9 +11,10 @@ interface Props {
   onSelect: (id: string) => void
   onCreate: () => void
   onDelete: (id: string) => void
+  onRename: (id: string, title: string) => void
 }
 
-export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCreate, onDelete }: Props) {
+export const Sidebar = memo(function Sidebar({ threads, activeId, onSelect, onCreate, onDelete, onRename }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
 
   const { query, setSearchQuery, filteredThreads, isPending } = useThreadSearch(threads)
