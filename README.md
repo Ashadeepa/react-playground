@@ -1,14 +1,21 @@
-# React Chat — Hooks Learning Demo
+# React Hooks Workshop
 
-A full-stack chat application demonstrating **all major React hooks** with a ChatGPT-style UI. Uses GitHub Copilot SDK for AI responses via SSE streaming.
+A hands-on workshop built around a full-stack ChatGPT-style application. Learn **all major React hooks** by completing progressive tasks that add real features to a working AI chat app.
+
+## Workshop Overview
+
+You'll work with a pre-built chat application that uses the GitHub Copilot SDK for AI responses via SSE streaming. Your job is to complete **10 guided tasks** that teach React hooks through practical feature development — not contrived examples.
+
+Each task introduces specific hooks, explains the problem, points you to the relevant code, and lets you build the solution yourself.
 
 ## Prerequisites
 
 - **Node.js** v22+ (uses native SQLite)
 - **GitHub CLI** (`gh`) — for Copilot SDK authentication
 - **GitHub Copilot** subscription (Individual, Business, or Enterprise)
+- Basic React knowledge (components, props, JSX)
 
-## Quick Start
+## Getting Started
 
 ```bash
 # 1. Clone
@@ -29,6 +36,23 @@ Open **http://localhost:3000** (or the port shown in terminal if 3000 is busy).
 
 > Works on **Windows**, **macOS**, and **Linux** — no bash required.
 
+## Workshop Tasks
+
+Tasks are in the `tasks/` folder. Complete them in order — each builds on concepts from the previous one.
+
+| # | Task | Hooks Practiced | Difficulty |
+|---|------|----------------|------------|
+| 01 | [Copy to Clipboard](tasks/task-01-copy-to-clipboard.md) | `useState`, `useCallback` | Beginner |
+| 02 | [Character Counter](tasks/task-02-character-counter.md) | `useMemo`, `useRef` | Beginner |
+| 03 | [Autofocus on Thread Switch](tasks/task-03-autofocus-on-thread-switch.md) | `useEffect`, `useRef` | Beginner |
+| 04 | [Theme Context](tasks/task-04-theme-context.md) | `useContext`, `useReducer` | Intermediate |
+| 05 | [Model Selection](tasks/task-05-model-selection.md) | `useEffect`, `useState`, `useContext` | Intermediate |
+| 06 | [Rename Thread](tasks/task-06-rename-thread.md) | `useState`, `useRef`, `useCallback` | Intermediate |
+| 07 | [Delete Confirmation](tasks/task-07-delete-confirm.md) | `useState`, `useEffect`, `useCallback` | Intermediate |
+| 08 | [Settings Dialog](tasks/task-08-settings-dialog.md) | `useReducer`, `useContext`, `useId` | Advanced |
+| 09 | [Image Attachments](tasks/task-09-image-attachments.md) | `useRef`, `useState`, `useMemo` | Advanced |
+| 10 | [Smooth Thread Switch](tasks/task-10-smooth-thread-switch.md) | `useTransition`, `useDeferredValue` | Advanced |
+
 ## Scripts
 
 | Command | Description |
@@ -39,29 +63,30 @@ Open **http://localhost:3000** (or the port shown in terminal if 3000 is busy).
 | `npm run start` | Run backend server only |
 | `npm run preview` | Preview production build |
 
-## Architecture
+## Project Structure
 
 ```
+tasks/              — Workshop task instructions (start here!)
+
 server/
-  index.js      — HTTP server with route matching (port 3001)
-  routes.js     — Route handlers (CRUD, SSE streaming, auto-title)
-  db.js         — SQLite data layer (threads + messages)
+  index.js          — HTTP server with route matching (port 3001)
+  routes.js         — Route handlers (CRUD, SSE streaming, auto-title)
+  db.js             — SQLite data layer (threads + messages)
 
 src/
-  App.tsx       — Root component (useReducer, useMemo, useContext)
+  App.tsx           — Root component (useReducer, useMemo, useContext)
   hooks/
-    index.ts    — All hooks in one file (documented with comments)
+    index.ts        — All hooks in one file (documented with comments)
   components/
-    Sidebar.tsx     — Thread list + search (useDeferredValue, useTransition)
+    Sidebar.tsx     — Thread list (useDeferredValue, useTransition)
     Header.tsx      — Model selector + settings (useContext dispatch)
     MessageList.tsx — Messages + streaming (useLayoutEffect, useMemo)
     ChatInput.tsx   — Input + stop button (useId, useRef)
-    HookLegend.tsx  — Collapsible hooks reference panel
 ```
 
-## React Hooks Demonstrated
+## Hooks Reference
 
-### Built-in Hooks
+### Built-in Hooks Used in This App
 | Hook | Where | Purpose |
 |------|-------|---------|
 | `useState` | App, Sidebar, ChatInput | Local component state |
