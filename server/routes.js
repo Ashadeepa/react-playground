@@ -105,8 +105,9 @@ export async function createThread(req, res) {
   try { body = await readBody(req) } catch { body = {} }
 
   const model = body.model || DEFAULT_MODEL
+  const systemPrompt = typeof body.systemPrompt === 'string' ? body.systemPrompt : null
   const id = crypto.randomUUID()
-  const thread = db.createThread(id, model)
+  const thread = db.createThread(id, model, systemPrompt)
   json(res, 201, thread)
 }
 
@@ -222,8 +223,9 @@ export async function createMessage(req, res, threadId) {
       const cl = new CopilotClient()
       await cl.start()
       const sessionConfig = { model: thread.model, streaming: stream }
-      if (SYSTEM_PROMPT) {
-        sessionConfig.customAgents = [{ name: 'custom', prompt: SYSTEM_PROMPT }]
+      const activeSystemPrompt = thread.system_prompt || SYSTEM_PROMPT
+      if (activeSystemPrompt) {
+        sessionConfig.customAgents = [{ name: 'custom', prompt: activeSystemPrompt }]
         sessionConfig.agent = 'custom'
       }
       const s = await cl.createSession(sessionConfig)

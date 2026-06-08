@@ -11,11 +11,18 @@ const db = new Database(DB_PATH)
 db.pragma('journal_mode = WAL')
 db.pragma('foreign_keys = ON')
 
+// Migrations
+const cols = db.prepare(`PRAGMA table_info(threads)`).all()
+if (!cols.some(c => c.name === 'system_prompt')) {
+  db.exec(`ALTER TABLE threads ADD COLUMN system_prompt TEXT`)
+}
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS threads (
     id TEXT PRIMARY KEY,
     title TEXT,
     model TEXT NOT NULL DEFAULT 'claude-sonnet-4.5',
+    system_prompt TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
@@ -35,8 +42,8 @@ db.exec(`
 // --- Thread queries ---
 
 const _insertThread = db.prepare(`
-  INSERT INTO threads (id, title, model, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?)
+  INSERT INTO threads (id, title, model, system_prompt, created_at, updated_at)
+  VALUES (?, ?, ?, ?, ?, ?)
 `)
 
 const _getThread = db.prepare(`
@@ -95,10 +102,10 @@ const _deleteMessage = db.prepare(`
 
 // --- Exported helpers ---
 
-export function createThread(id, model) {
+export function createThread(id, model, systemPrompt = null) {
   const now = new Date().toISOString()
-  _insertThread.run(id, null, model, now, now)
-  return { id, title: null, model, created_at: now, updated_at: now, message_count: 0 }
+  _insertThread.run(id, null, model, systemPrompt, now, now)
+  return { id, title: null, model, system_prompt: systemPrompt, created_at: now, updated_at: now, message_count: 0 }
 }
 
 export function getThread(id) {
