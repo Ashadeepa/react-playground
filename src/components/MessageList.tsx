@@ -65,17 +65,22 @@ function ThinkingIndicator() {
 
 export function MessageList({ messages, loading, streaming, error }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
+  const prevLengthRef = useRef(messages.length)
 
   useLayoutEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
+    const lengthChanged = messages.length !== prevLengthRef.current
+    prevLengthRef.current = messages.length
+    // Smooth scroll only when a new message arrives; instant scroll while streaming
+    // to avoid the scroll animation fighting itself on every delta update
+    bottomRef.current?.scrollIntoView({ behavior: lengthChanged && !streaming ? 'smooth' : 'instant' })
+  }, [messages, loading, streaming])
 
   // Show thinking dots when loading but no streaming assistant content yet
   const lastMsg = messages[messages.length - 1]
   const showThinking = loading && !(lastMsg?.role === 'assistant' && lastMsg.id === undefined)
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[hsl(var(--chat-bg))]">
+    <div className="flex-1 overflow-y-auto scrollbar-hide bg-[hsl(var(--chat-bg))]">
       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
         {messages.length === 0 && !loading && (
           <div className="flex flex-col items-center justify-center gap-4 py-32 text-center">

@@ -61,6 +61,11 @@
   }
 }
 
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
 @layer base {
   * { border-color: hsl(var(--border)); }
   body {
