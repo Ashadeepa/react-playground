@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "setup": "node setup.mjs",
-    "dev": "concurrently -n server,client -c blue,green \"node server/index.js\" \"rsbuild dev\"",
+    "dev": "concurrently --kill-others --kill-signal SIGKILL -n server,client -c blue,green \"node server/index.js\" \"rsbuild dev\"",
     "dev:server": "node server/index.js",
     "dev:client": "rsbuild dev",
     "build": "rsbuild build",

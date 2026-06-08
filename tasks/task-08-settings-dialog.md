@@ -40,7 +40,7 @@ There's a preferences icon in the chat input bar that does nothing. Users have n
 - Where does the `isOpen` state for the dialog belong — inside `ChatInput`, lifted to `App`, or somewhere else? What are the trade-offs?
 - When the dialog opens, the textarea should already be focused. You can't call `.focus()` during render — which hook handles this, and when does it run relative to the DOM update?
 - The server's `createMessage` already checks for `SYSTEM_PROMPT`. How do you make it prefer a per-request value while keeping the env var as a fallback? Trace the path from React state → `POST /threads` → `db.createThread` → `createMessage`.
-- Does the system prompt need to survive a page refresh? What changes if it does vs. doesn't?
+- Does the system prompt need to survive a page refresh? What changes if it does vs. doesn't? Persist settings to `localStorage` so the prompt is restored on reload. Use the `useReducer` initializer function (third argument) to read from `localStorage` on mount, and write to it inside the reducer wrapper on every dispatch.
 
 ---
 
@@ -52,7 +52,7 @@ SettingsDialog → dispatch → SettingsContext
                                   ↓
                            createThread(model, systemPrompt)
                                   ↓
-                           POST /threads { model, systemPrompt }
+                           POST /threads { model, system_prompt }
                                   ↓
                            db.createThread → stored on thread
                                   ↓
@@ -60,6 +60,8 @@ SettingsDialog → dispatch → SettingsContext
 ```
 
 Each step is a small, focused change. Map it out before you start coding.
+
+> **Key detail:** the frontend sends `system_prompt` (snake_case) in the request body. The backend `createThread` handler must read `body.system_prompt` — not `body.systemPrompt`. A key mismatch here silently drops the prompt with no error, so verify with a direct API call after wiring it up.
 
 ---
 
@@ -75,5 +77,7 @@ Each step is a small, focused change. Map it out before you start coding.
 - [ ] `SettingsAction` includes a `SET_SYSTEM_PROMPT` action and `settingsReducer` handles it
 - [ ] `App.tsx` uses real `useReducer` — not a hardcoded context value
 - [ ] New threads are created with the current system prompt value
-- [ ] The AI response reflects the system prompt in new conversations
+- [ ] Verify via API: `POST /threads` with `{ "system_prompt": "..." }` then `GET /threads/:id` — the returned thread must have `system_prompt` set
+- [ ] The AI response reflects the system prompt in new conversations — test with a prompt that produces an obviously different response format (e.g. "Reply in exactly 3 bullet points")
+- [ ] Settings persist across page refreshes — system prompt is restored from `localStorage` on reload
 - [ ] If no system prompt is set, behaviour is identical to the current default

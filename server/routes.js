@@ -105,7 +105,7 @@ export async function createThread(req, res) {
   try { body = await readBody(req) } catch { body = {} }
 
   const model = body.model || DEFAULT_MODEL
-  const systemPrompt = typeof body.systemPrompt === 'string' ? body.systemPrompt : null
+  const systemPrompt = typeof body.system_prompt === 'string' ? body.system_prompt : null
   const id = crypto.randomUUID()
   const thread = db.createThread(id, model, systemPrompt)
   json(res, 201, thread)
@@ -184,10 +184,6 @@ export async function createMessage(req, res, threadId) {
   // Validate attachments if provided
   const attachments = Array.isArray(body.attachments) ? body.attachments : []
   if (attachments.length > 0) {
-    const modelInfo = MODELS.find(m => m.id === thread.model)
-    if (!modelInfo?.vision) {
-      return json(res, 400, { error: { message: `Model "${thread.model}" does not support image attachments. Switch to a vision-capable model (e.g. claude-sonnet-4.6).` } })
-    }
     if (attachments.length > 5) {
       return json(res, 400, { error: { message: 'Maximum 5 images per message.' } })
     }
@@ -222,7 +218,8 @@ export async function createMessage(req, res, threadId) {
     const { client: c, session } = await withClientRetry(async () => {
       const cl = new CopilotClient()
       await cl.start()
-      const sessionConfig = { model: thread.model, streaming: stream }
+      const effectiveModel = attachments.length > 0 ? 'claude-sonnet-4-6' : thread.model
+      const sessionConfig = { model: effectiveModel, streaming: stream }
       const activeSystemPrompt = thread.system_prompt || SYSTEM_PROMPT
       if (activeSystemPrompt) {
         sessionConfig.customAgents = [{ name: 'custom', prompt: activeSystemPrompt }]

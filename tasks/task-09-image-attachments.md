@@ -79,7 +79,8 @@ Errors the server already returns:
 - [ ] Images are sent to the backend as base64 blobs alongside the message text
 - [ ] Sent user messages show image thumbnails inline above the message text in the chat
 - [ ] If the model doesn't support vision, the error message is shown in the chat
-- [ ] Multiple images can be attached (up to 5)
+- [ ] Multiple images can be attached (up to 5 per message)
+- [ ] Files exceeding 3MB are silently rejected on the client side (matching Copilot's server-side limit)
 - [ ] The attach button is disabled while a message is loading
 - [ ] If the model is switched to one that doesn't support vision, any pending attachments are automatically cleared
 - [ ] Switching to a non-vision model while images are attached does not leave orphaned object URLs

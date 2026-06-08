@@ -37,14 +37,20 @@ export function useOnlineStatus(): boolean {
 
 export interface AppSettings {
   showTimestamps: boolean
+  systemPrompt: string
 }
 
-export type SettingsAction = never
+export type SettingsAction = { type: 'SET_SYSTEM_PROMPT'; payload: string }
 
-export const defaultSettings: AppSettings = { showTimestamps: true }
+export const defaultSettings: AppSettings = { showTimestamps: true, systemPrompt: '' }
 
-export function settingsReducer(state: AppSettings, _action: SettingsAction): AppSettings {
-  return state
+export function settingsReducer(state: AppSettings, action: SettingsAction): AppSettings {
+  switch (action.type) {
+    case 'SET_SYSTEM_PROMPT':
+      return { ...state, systemPrompt: action.payload }
+    default:
+      return state
+  }
 }
 
 export interface SettingsContextValue {
@@ -126,11 +132,11 @@ export function useThreads() {
       .catch(() => {})
   }, [])
 
-  const createThread = useCallback(async (model: string) => {
+  const createThread = useCallback(async (model: string, systemPrompt?: string) => {
     const res = await fetch('/threads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model }),
+      body: JSON.stringify({ model, system_prompt: systemPrompt || undefined }),
     })
     const thread: Thread = await res.json()
     setThreads(prev => [thread, ...prev])
@@ -157,11 +163,19 @@ export function useThreads() {
   return { threads, activeId, setActiveId, createThread, deleteThread, updateThreadTitle }
 }
 
+export interface MessageAttachment {
+  type: string
+  data: string
+  mimeType: string
+  displayName: string
+}
+
 export interface Message {
   id?: number
   role: 'user' | 'assistant'
   content: string
   created_at?: string
+  attachments?: MessageAttachment[]
 }
 
 export function useChat(activeId: string | null) {
@@ -206,20 +220,25 @@ export function useChat(activeId: string | null) {
     }
   }, [])
 
-  const send = useCallback(async (text: string, threadIdOverride?: string): Promise<{ title?: string } | null> => {
+  const send = useCallback(async (text: string, threadIdOverride?: string, attachments?: MessageAttachment[]): Promise<{ title?: string } | null> => {
     const threadId = threadIdOverride || activeIdRef.current
     if (!threadId) return null
     setError(null)
     setLoading(true)
 
     const tempId = -Date.now()
-    setMessages(prev => [...prev, { id: tempId, role: 'user', content: text }])
+    setMessages(prev => [...prev, { id: tempId, role: 'user', content: text, attachments }])
 
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
 
     try {
+      const body: any = { content: text, stream: true }
+      if (attachments && attachments.length > 0) {
+        body.attachments = attachments
+      }
+
       const res = await fetch(`/threads/${threadId}/messages`, {
         method: 'POST',
         headers: {
@@ -227,7 +246,7 @@ export function useChat(activeId: string | null) {
           'Accept': 'text/event-stream',
           'Cache-Control': 'no-cache',
         },
-        body: JSON.stringify({ content: text, stream: true }),
+        body: JSON.stringify(body),
         signal: controller.signal,
       })
 
@@ -335,5 +354,20 @@ export function useTheme() {
 
   useDebugValue(theme)
   return { theme, toggle }
+}
+
+// --- Theme Context ---
+export interface ThemeContextValue {
+  theme: 'light' | 'dark'
+  toggle: () => void
+}
+
+export const ThemeContext = createContext<ThemeContextValue>({
+  theme: 'light',
+  toggle: () => {},
+})
+
+export function useThemeContext(): ThemeContextValue {
+  return useContext(ThemeContext)
 }
 
