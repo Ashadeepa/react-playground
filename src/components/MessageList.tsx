@@ -4,6 +4,7 @@ import type { Message } from '../hooks'
 
 interface Props {
   messages: Message[]
+  loadingMessages: boolean
   loading: boolean
   streaming: boolean
   error: string | null
@@ -63,7 +64,7 @@ function ThinkingIndicator() {
   )
 }
 
-export function MessageList({ messages, loading, streaming, error }: Props) {
+export function MessageList({ messages, loadingMessages, loading, streaming, error }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
   const prevLengthRef = useRef(messages.length)
 
@@ -80,7 +81,7 @@ export function MessageList({ messages, loading, streaming, error }: Props) {
   return (
     <div className="flex-1 overflow-y-auto scrollbar-hide bg-[hsl(var(--chat-bg))]">
       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
-        {messages.length === 0 && !loading && (
+        {messages.length === 0 && !loading && !loadingMessages && (
           <div className="flex flex-col items-center justify-center gap-4 py-32 text-center">
             <p className="text-lg font-medium text-foreground">How can I help you today?</p>
           </div>

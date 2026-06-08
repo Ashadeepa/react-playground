@@ -12,7 +12,7 @@ export default function App() {
   const { threads, activeId, setActiveId, createThread, deleteThread, updateThreadTitle } = useThreads()
 
   const supportsVision = models.find(m => m.id === model)?.vision ?? false
-  const { messages, loading, streaming, error, send, stop } = useChat(activeId)
+  const { messages, loadingMessages, loading, streaming, error, send, stop } = useChat(activeId)
 
   const [settings, dispatch] = useReducer(settingsReducer, defaultSettings)
   const settingsCtx = { settings, dispatch }
@@ -32,9 +32,8 @@ export default function App() {
   }, [send, activeId, createThread, model, updateThreadTitle])
 
   const handleNewChat = useCallback(async () => {
-    setActiveId(null)
     await createThread(model)
-  }, [createThread, model, setActiveId])
+  }, [createThread, model])
 
   return (
     <SettingsContext.Provider value={settingsCtx}>
@@ -49,7 +48,7 @@ export default function App() {
         />
         <div className="flex flex-1 flex-col overflow-hidden">
           <Header threadTitle={headerTitle} model={model} models={models} onModelChange={setModel} streaming={streaming} />
-          <MessageList messages={messages} loading={loading} streaming={streaming} error={error} />
+          <MessageList messages={messages} loadingMessages={loadingMessages} loading={loading} streaming={streaming} error={error} />
           <ChatInput onSend={handleSend} onStop={stop} loading={loading} streaming={streaming} supportsVision={supportsVision} activeId={activeId} />
         </div>
       </div>
