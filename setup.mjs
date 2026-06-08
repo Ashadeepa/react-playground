@@ -37,6 +37,16 @@ function run(cmd) {
   execSync(cmd, { stdio: 'inherit' });
 }
 
+function hasCopilotScope() {
+  try {
+    const output = execSync('gh auth status 2>&1', { encoding: 'utf-8' });
+    const scopesLine = output.split('\n').find(line => line.includes('Token scopes'));
+    return scopesLine ? scopesLine.includes("'copilot'") : false;
+  } catch {
+    return false;
+  }
+}
+
 // ─── Step 1: Install gh CLI ─────────────────────────────────────────────────
 
 yellow('==> Step 1: Checking gh CLI...');
@@ -103,6 +113,68 @@ try {
   }
 }
 
+// ─── Step 3: Verify Copilot access ─────────────────────────────────────────
+
+yellow('\n==> Step 3: Verifying GitHub Copilot access...');
+
+// 3a: Check for copilot scope, auto-refresh if missing
+if (!hasCopilotScope()) {
+  yellow('Token missing "copilot" scope. Refreshing authentication...');
+  const refreshResult = spawnSync('gh', ['auth', 'refresh', '-h', 'github.com', '-s', 'copilot'], {
+    stdio: 'inherit',
+  });
+  if (refreshResult.status !== 0) {
+    red('Failed to add copilot scope. Try manually: gh auth refresh -h github.com -s copilot');
+    process.exit(refreshResult.status || 1);
+  }
+
+  if (!hasCopilotScope()) {
+    red('Copilot scope still not present after refresh.');
+    red('Try: gh auth logout && npm run setup');
+    process.exit(1);
+  }
+  green('Copilot scope added successfully.');
+} else {
+  green('Copilot scope already present.');
+}
+
+// 3b: SDK smoke test — verify Copilot subscription works end-to-end
+yellow('Validating Copilot SDK access (this may take a few seconds)...');
+try {
+  const { CopilotClient } = await import('@github/copilot-sdk');
+  const client = new CopilotClient();
+  await client.start();
+
+  const models = await Promise.race([
+    client.listModels(),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out after 15s')), 15000)),
+  ]);
+
+  await client.stop();
+
+  if (!models || models.length === 0) {
+    throw new Error('No models returned — Copilot access may not be active.');
+  }
+
+  green(`Copilot access verified! (${models.length} models available)`);
+} catch (err) {
+  const msg = err.message || String(err);
+
+  if (msg.includes('authentication') || msg.includes('401') || msg.includes('403') || msg.includes('not created')) {
+    red('\n✗ GitHub Copilot subscription required.');
+    red('  This app uses the GitHub Copilot SDK which requires an active Copilot subscription.\n');
+    red('  To get access:');
+    red('    • Individual: https://github.com/features/copilot');
+    red('    • Organization: Ask your admin to assign you a Copilot seat\n');
+    red('  After getting access, re-run: npm run setup');
+  } else {
+    red(`\n✗ Copilot verification failed: ${msg}`);
+    red('  Run "gh auth status" to check your authentication setup.');
+    red('  If the problem persists, try: gh auth logout && npm run setup');
+  }
+  process.exit(1);
+}
+
 // ─── Done ───────────────────────────────────────────────────────────────────
 
-green('\n==> Setup complete! Run: npm install && npm run dev');
+green('\n==> Setup complete! Run: npm run dev');
