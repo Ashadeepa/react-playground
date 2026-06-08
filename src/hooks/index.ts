@@ -119,16 +119,11 @@ export interface Thread {
 
 export function useThreads() {
   const [threads, setThreads] = useState<Thread[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
 
   useEffect(() => {
     fetch('/threads')
       .then(r => r.json())
-      .then(d => {
-        const list: Thread[] = d.threads || []
-        setThreads(list)
-        if (list.length > 0) setActiveId(list[0].id)
-      })
+      .then(d => setThreads(d.threads || []))
       .catch(() => {})
   }, [])
 
@@ -140,19 +135,11 @@ export function useThreads() {
     })
     const thread: Thread = await res.json()
     setThreads(prev => [thread, ...prev])
-    setActiveId(thread.id)
     return thread.id
   }, [])
 
   const deleteThread = useCallback(async (id: string) => {
-    setThreads(prev => {
-      const next = prev.filter(t => t.id !== id)
-      setActiveId(currentId => {
-        if (currentId !== id) return currentId
-        return next.length > 0 ? next[0].id : null
-      })
-      return next
-    })
+    setThreads(prev => prev.filter(t => t.id !== id))
     fetch(`/threads/${id}`, { method: 'DELETE' }).catch(() => {})
   }, [])
 
@@ -160,7 +147,7 @@ export function useThreads() {
     setThreads(prev => prev.map(t => t.id === id ? { ...t, title } : t))
   }, [])
 
-  return { threads, activeId, setActiveId, createThread, deleteThread, updateThreadTitle }
+  return { threads, createThread, deleteThread, updateThreadTitle }
 }
 
 export interface MessageAttachment {
@@ -186,8 +173,8 @@ export function useChat(activeId: string | null) {
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const activeIdRef = useRef(activeId)
-  const loadingIdRef = useRef<string | null>(null)
   activeIdRef.current = activeId
+  const skipNextFetchRef = useRef(false)
 
   useEffect(() => {
     if (!activeId) {
@@ -195,12 +182,15 @@ export function useChat(activeId: string | null) {
       setLoadingMessages(false)
       return
     }
-    if (abortRef.current && loadingIdRef.current === activeId) return
+
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false
+      return
+    }
 
     setMessages([])
     setLoadingMessages(true)
     let cancelled = false
-    loadingIdRef.current = activeId
     fetch(`/threads/${activeId}/messages?limit=200`)
       .then(r => r.json())
       .then(d => {
@@ -211,7 +201,6 @@ export function useChat(activeId: string | null) {
       })
       .finally(() => {
         if (!cancelled) {
-          loadingIdRef.current = null
           setLoadingMessages(false)
         }
       })
@@ -230,6 +219,9 @@ export function useChat(activeId: string | null) {
   const send = useCallback(async (text: string, threadIdOverride?: string, attachments?: MessageAttachment[]): Promise<{ title?: string } | null> => {
     const threadId = threadIdOverride || activeIdRef.current
     if (!threadId) return null
+    if (threadIdOverride && threadIdOverride !== activeIdRef.current) {
+      skipNextFetchRef.current = true
+    }
     setError(null)
     setLoading(true)
 

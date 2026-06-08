@@ -1,12 +1,10 @@
-# React Chat Workshop
+# tinyChat
 
-A hands-on workshop built around a full-stack ChatGPT-style application. Build real features for a working AI chat app through **10 progressive tasks** that cover React fundamentals and advanced patterns.
+A minimal ChatGPT-style app built in React. Full-stack, streaming AI chat with a workshop of **10 progressive tasks** to learn React hooks hands-on.
 
-## Workshop Overview
+## Overview
 
-You'll work with a pre-built chat application that uses the GitHub Copilot SDK for AI responses via SSE streaming. Your job is to complete **10 guided tasks** that teach React hooks through practical feature development — not contrived examples.
-
-Each task introduces specific hooks, explains the problem, points you to the relevant code, and lets you build the solution yourself.
+A working AI chat application powered by the GitHub Copilot SDK with SSE streaming. Complete **10 guided tasks** that teach React hooks through building real features — not contrived exercises.
 
 ## Prerequisites
 
@@ -19,8 +17,8 @@ Each task introduces specific hooks, explains the problem, points you to the rel
 
 ```bash
 # 1. Clone
-git clone git@github.com:krunal-nice/react-chat.git
-cd react-chat
+git clone git@github.com:krunal-nice/tiny-chat.git
+cd tiny-chat
 
 # 2. Setup (installs gh CLI if missing, authenticates with GitHub)
 npm run setup
@@ -36,12 +34,13 @@ Open **http://localhost:3000** (or the port shown in terminal if 3000 is busy).
 
 > Works on **Windows**, **macOS**, and **Linux** — no bash required.
 
-## Workshop Tasks
+## Tasks
 
 Tasks are in the `tasks/` folder. Complete them in order — each builds on concepts from the previous one.
 
 | # | Task | Hooks Practiced | Difficulty |
 |---|------|----------------|------------|
+| 00 | [URL Routing](tasks/task-00-url-routing.md) | `useParams`, `useNavigate`, `useEffect` | Intermediate |
 | 01 | [Copy to Clipboard](tasks/task-01-copy-to-clipboard.md) | `useState`, `useCallback` | Beginner |
 | 02 | [Character Counter](tasks/task-02-character-counter.md) | `useMemo`, `useRef` | Beginner |
 | 03 | [Autofocus on Thread Switch](tasks/task-03-autofocus-on-thread-switch.md) | `useEffect`, `useRef` | Beginner |
@@ -66,7 +65,7 @@ Tasks are in the `tasks/` folder. Complete them in order — each builds on conc
 ## Project Structure
 
 ```
-tasks/              — Workshop task instructions (start here!)
+tasks/              — Task instructions (start here!)
 
 server/
   index.js          — HTTP server with route matching (port 3001)
@@ -74,10 +73,13 @@ server/
   db.js             — SQLite data layer (threads + messages)
 
 src/
-  App.tsx           — Root component (useReducer, useMemo, useContext)
+  App.tsx           — Root component (mounts RouterProvider)
+  lib/
+    router.tsx      — Route config (createBrowserRouter)
   hooks/
     index.ts        — All hooks in one file (documented with comments)
   components/
+    ChatLayout.tsx  — Main layout (useParams, useNavigate)
     Sidebar.tsx     — Thread list (useDeferredValue, useTransition)
     Header.tsx      — Model selector + settings (useContext dispatch)
     MessageList.tsx — Messages + streaming (useLayoutEffect, useMemo)
