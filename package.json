@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "setup": "node setup.mjs",
-    "dev": "concurrently --kill-others --kill-signal SIGKILL -n server,client -c blue,green \"node server/index.js\" \"rsbuild dev\"",
-    "dev:server": "node server/index.js",
+    "dev": "concurrently --kill-others --kill-signal SIGKILL -n server,client -c blue,green \"node --experimental-sqlite server/index.js\" \"rsbuild dev\"",
+    "dev:server": "node --experimental-sqlite server/index.js",
     "dev:client": "rsbuild dev",
     "build": "rsbuild build",
-    "start": "node server/index.js",
+    "start": "node --experimental-sqlite server/index.js",
     "preview": "rsbuild preview"
   },
   "dependencies": {
