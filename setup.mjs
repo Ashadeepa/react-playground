@@ -1,7 +1,8 @@
 import { execSync, spawnSync } from 'node:child_process';
 import { platform, homedir } from 'node:os';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 
 const isWin = platform() === 'win32';
 const isMac = platform() === 'darwin';
@@ -9,6 +10,7 @@ const isMac = platform() === 'darwin';
 const green = (msg) => console.log(`\x1b[32m${msg}\x1b[0m`);
 const yellow = (msg) => console.log(`\x1b[33m${msg}\x1b[0m`);
 const red = (msg) => console.error(`\x1b[31m${msg}\x1b[0m`);
+const cyan = (msg) => console.log(`\x1b[36m${msg}\x1b[0m`);
 
 // On Windows, find gh.exe in common install locations and add to PATH
 function findGhOnWindows() {
@@ -47,6 +49,87 @@ function hasCopilotScope() {
     return false;
   }
 }
+
+async function promptUser(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question(question);
+  rl.close();
+  return answer.trim();
+}
+
+function saveTokenToEnv(token) {
+  const envPath = join(process.cwd(), '.env');
+  let envContent = '';
+  
+  if (existsSync(envPath)) {
+    envContent = readFileSync(envPath, 'utf-8');
+  }
+  
+  // Remove existing GITHUB_TOKEN if present
+  const lines = envContent.split('\n').filter(line => !line.startsWith('GITHUB_TOKEN='));
+  
+  // Add new token
+  lines.push(`GITHUB_TOKEN=${token}`);
+  
+  writeFileSync(envPath, lines.join('\n').trim() + '\n');
+  green('.env file updated with shared token.');
+}
+
+// ─── Step 0: Ask if user has Copilot ───────────────────────────────────────
+
+cyan('\n╔════════════════════════════════════════════════════════════════╗');
+cyan('║         Welcome to tinyChat Setup                             ║');
+cyan('╚════════════════════════════════════════════════════════════════╝\n');
+
+const hasOwnCopilot = await promptUser(
+  'Do you have your own GitHub Copilot subscription? (yes/no): '
+);
+
+if (hasOwnCopilot.toLowerCase().startsWith('n')) {
+  cyan('\n→ No problem! You can use a shared Copilot token.\n');
+  yellow('Ask the repository owner for a shared GITHUB_TOKEN.');
+  const sharedToken = await promptUser('Enter the shared token (or press Enter to skip): ');
+  
+  if (sharedToken && (sharedToken.startsWith('ghp_') || sharedToken.startsWith('github_pat_'))) {
+    saveTokenToEnv(sharedToken);
+    cyan('\n→ Testing shared token...');
+    
+    // Test the token
+    try {
+      const { CopilotClient } = await import('@github/copilot-sdk');
+      const client = new CopilotClient();
+      await client.start();
+      
+      const timeout = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Timeout')), 15000);
+      });
+      const models = await Promise.race([client.listModels(), timeout]);
+      await client?.stop?.();
+      
+      if (models && models.length > 0) {
+        green(`\n✓ Shared token works! (${models.length} models available)`);
+        green('\n==> Setup complete! Run: npm run dev');
+        process.exit(0);
+      } else {
+        red('✗ Token is valid but no models available.');
+        process.exit(1);
+      }
+    } catch (err) {
+      red(`\n✗ Shared token failed: ${err.message}`);
+      red('Please contact the repository owner for a valid token.');
+      process.exit(1);
+    }
+  } else if (sharedToken) {
+    red('✗ Invalid token format. GitHub tokens start with "ghp_" (classic) or "github_pat_" (fine-grained)');
+    process.exit(1);
+  } else {
+    yellow('\nSkipping shared token setup. You can add it later to .env file:');
+    yellow('  GITHUB_TOKEN=ghp_your_token_here\n');
+    process.exit(0);
+  }
+}
+
+cyan('\n→ Great! Setting up with your GitHub account...\n');
 
 // ─── Step 1: Install gh CLI ─────────────────────────────────────────────────
 

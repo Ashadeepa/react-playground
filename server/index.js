@@ -1,3 +1,8 @@
+// Ensure child processes (e.g. copilot CLI) also get --experimental-sqlite
+if (!process.env.NODE_OPTIONS?.includes('--experimental-sqlite')) {
+  process.env.NODE_OPTIONS = (process.env.NODE_OPTIONS || '') + ' --experimental-sqlite'
+}
+
 // Allow self-signed certs in dev (corporate proxy)
 if (!process.env.NODE_TLS_REJECT_UNAUTHORIZED) {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'

@@ -9,9 +9,10 @@ A working AI chat application powered by the GitHub Copilot SDK with SSE streami
 ## Prerequisites
 
 - **Node.js** v22+ (uses native SQLite)
-- **GitHub CLI** (`gh`) — for Copilot SDK authentication
-- **GitHub Copilot** subscription (Individual, Business, or Enterprise)
+- **GitHub Copilot** subscription (Individual, Business, or Enterprise) **OR** a shared token from the repository owner
 - Basic React knowledge (components, props, JSX)
+
+> **Don't have Copilot?** No problem! The setup script will ask if you have a Copilot subscription. If not, you can use a shared token provided by the repository owner.
 
 ## Getting Started
 
@@ -20,11 +21,14 @@ A working AI chat application powered by the GitHub Copilot SDK with SSE streami
 git clone git@github.com:krunal-nice/tiny-chat.git
 cd tiny-chat
 
-# 2. Setup (installs gh CLI if missing, authenticates with GitHub)
-npm run setup
-
-# 3. Install dependencies
+# 2. Install dependencies
 npm install
+
+# 3. Setup
+npm run setup
+# → The setup will ask: "Do you have your own GitHub Copilot subscription?"
+# → Answer "yes" to use your own account (requires gh CLI + Copilot access)
+# → Answer "no" to use a shared token (ask repository owner for token)
 
 # 4. Run (starts backend on :3001 + frontend on :3000)
 npm run dev
@@ -144,3 +148,20 @@ src/
 - **"Client not connected"**: Run `npm run setup` to re-authenticate with GitHub
 - **No models listed**: Ensure your GitHub account has Copilot access
 - **SQLite warning**: `ExperimentalWarning: SQLite` is expected on Node 22 — safe to ignore
+- **"Don't have Copilot"**: Choose "no" during setup and ask the repo owner for a shared token
+- **Invalid token**: Ensure the token starts with `ghp_` and has the `copilot` scope
+
+## Sharing Access (For Repository Owners)
+
+To create a shareable token for users without Copilot:
+
+1. **Generate fine-grained token** (recommended): https://github.com/settings/personal-access-tokens/new
+   - Permission: Copilot → Read-only
+   - Or classic token: https://github.com/settings/tokens/new with `copilot` scope
+2. **Set expiration**: 90 days recommended
+3. **Copy token**: Starts with `github_pat_` or `ghp_` (shown only once!)
+4. **Share securely**: Send via encrypted channel (1Password, Slack DM, etc.)
+
+Users can then run `npm run setup` and paste the token when prompted.
+
+📖 **Full guide**: See [SHARING_TOKEN.md](./SHARING_TOKEN.md) for detailed instructions
