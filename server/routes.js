@@ -12,16 +12,22 @@ const CLIENT_RETRY_DELAY_MS = 1000
 // Track any in-flight CopilotClient by thread ID so deletes can stop them
 const activeClients = new Map()
 
-// Retry helper for CopilotClient operations that may fail with "Client not connected"
+// Retry helper for CopilotClient operations that may fail during validation/connection
 async function withClientRetry(fn, retries = CLIENT_MAX_RETRIES) {
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       return await fn()
     } catch (err) {
-      const isNotConnected = err.message && err.message.includes('not connected')
-      if (isNotConnected && attempt < retries) {
+      const msg = (err.message || '').toLowerCase()
+      const isTransient = msg.includes('not connected')
+        || msg.includes('validat')
+        || msg.includes('not authenticated')
+        || msg.includes('unauthorized')
+        || msg.includes('ECONNREFUSED')
+        || msg.includes('socket')
+      if (isTransient && attempt < retries) {
         const delay = CLIENT_RETRY_DELAY_MS * attempt
-        console.warn(`[copilot] Client not connected (attempt ${attempt}/${retries}), retrying in ${delay}ms...`)
+        console.warn(`[copilot] Connection/validation failed (attempt ${attempt}/${retries}): ${err.message}. Retrying in ${delay}ms...`)
         await new Promise(r => setTimeout(r, delay))
       } else {
         throw err
@@ -218,16 +224,21 @@ export async function createMessage(req, res, threadId) {
   try {
     const { client: c, session } = await withClientRetry(async () => {
       const cl = new CopilotClient()
-      await cl.start()
-      const effectiveModel = attachments.length > 0 ? 'claude-sonnet-4-6' : thread.model
-      const sessionConfig = { model: effectiveModel, streaming: stream, tools }
-      const activeSystemPrompt = thread.system_prompt || SYSTEM_PROMPT
-      if (activeSystemPrompt) {
-        sessionConfig.customAgents = [{ name: 'custom', prompt: activeSystemPrompt }]
-        sessionConfig.agent = 'custom'
+      try {
+        await cl.start()
+        const effectiveModel = attachments.length > 0 ? 'claude-sonnet-4-6' : thread.model
+        const sessionConfig = { model: effectiveModel, streaming: stream, tools }
+        const activeSystemPrompt = thread.system_prompt || SYSTEM_PROMPT
+        if (activeSystemPrompt) {
+          sessionConfig.customAgents = [{ name: 'custom', prompt: activeSystemPrompt }]
+          sessionConfig.agent = 'custom'
+        }
+        const s = await cl.createSession(sessionConfig)
+        return { client: cl, session: s }
+      } catch (err) {
+        await cl.stop().catch(() => {})
+        throw err
       }
-      const s = await cl.createSession(sessionConfig)
-      return { client: cl, session: s }
     })
     client = c
     activeClients.set(threadId, client)

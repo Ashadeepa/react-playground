@@ -11,17 +11,7 @@ const db = new Database(DB_PATH)
 db.pragma('journal_mode = WAL')
 db.pragma('foreign_keys = ON')
 
-// Migrations
-const cols = db.prepare(`PRAGMA table_info(threads)`).all()
-if (!cols.some(c => c.name === 'system_prompt')) {
-  db.exec(`ALTER TABLE threads ADD COLUMN system_prompt TEXT`)
-}
-
-const msgCols = db.prepare(`PRAGMA table_info(messages)`).all()
-if (!msgCols.some(c => c.name === 'tool_blocks')) {
-  db.exec(`ALTER TABLE messages ADD COLUMN tool_blocks TEXT`)
-}
-
+// Create tables first
 db.exec(`
   CREATE TABLE IF NOT EXISTS threads (
     id TEXT PRIMARY KEY,
@@ -37,12 +27,24 @@ db.exec(`
     thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
     role TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
     content TEXT NOT NULL,
+    tool_blocks TEXT,
     created_at TEXT NOT NULL
   );
 
   CREATE INDEX IF NOT EXISTS idx_messages_thread
     ON messages(thread_id, created_at);
 `)
+
+// Migrations for existing databases
+const cols = db.prepare(`PRAGMA table_info(threads)`).all()
+if (!cols.some(c => c.name === 'system_prompt')) {
+  db.exec(`ALTER TABLE threads ADD COLUMN system_prompt TEXT`)
+}
+
+const msgCols = db.prepare(`PRAGMA table_info(messages)`).all()
+if (!msgCols.some(c => c.name === 'tool_blocks')) {
+  db.exec(`ALTER TABLE messages ADD COLUMN tool_blocks TEXT`)
+}
 
 // --- Thread queries ---
 
